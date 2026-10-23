@@ -497,7 +497,27 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _configure_stdio() -> None:
+    """把标准输出 / 错误切到 UTF-8。
+
+    Windows 控制台默认按本地代码页（中文环境是 GBK）编码，打印 `✓` / `✗` / `⚠`
+    会抛 `UnicodeEncodeError` —— 而 `check` / `expectations` 恰好用这些符号标记
+    失败项。输出被重定向到管道时同样会炸，于是「检查通过」变成了「检查器自己崩了」。
+    `errors="replace"` 是最后一道保险：即使宿主无法切编码，也只会显示替换字符，
+    不会把整条命令的退出码改坏。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (ValueError, OSError):  # 已被重定向到不支持重配置的流
+            pass
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    _configure_stdio()
     args = build_parser().parse_args(argv)
     _anchor_args(args)
     fn = {
