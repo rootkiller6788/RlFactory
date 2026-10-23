@@ -23,6 +23,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from . import __version__
 from .acceptance import run_acceptance
 from .benchmark import benchmark
 from .config import load_config
@@ -480,6 +481,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--config", default=DEFAULT_CONFIG, help=f"配置文件（默认 {DEFAULT_CONFIG}）；相对路径按项目根解析")
     p.add_argument("--out", default="out", help="产物目录（默认 out）；相对路径按项目根解析")
     p.add_argument("--json", action="store_true", help="只输出 JSON")
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}", help="显示版本号")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     # 子命令上也挂一份 `--config/--out/--json`，**默认值用 SUPPRESS**：
