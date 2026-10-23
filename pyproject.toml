@@ -9,6 +9,9 @@ description = "RLFactory —— 声明式对齐算法族：同一份训练循环
 requires-python = ">=3.12"
 dependencies = []
 
+[project.scripts]
+rlfactory = "rlfactory.cli:main"
+
 [project.optional-dependencies]
 # 重型接入点一律写成抛 NotImplementedError 的扩展点，不放进核心链路。
 torch = ["torch>=2.2"]
