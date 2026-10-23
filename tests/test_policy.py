@@ -1,0 +1,70 @@
+"""`policy.py` 的 softmax 稳定性、不可变 step、以及唯一一次反向传播。"""
+from __future__ import annotations
+
+import math
+
+from rlfactory.policy import Policy
+
+
+def _policy() -> Policy:
+    return Policy([[0.2, -0.4, 0.1], [1.0, 0.0, -1.0]])
+
+
+def test_softmax_sums_to_one() -> None:
+    p = _policy()
+    for row in range(p.n_prompts):
+        assert math.isclose(math.fsum(p.probs(row)), 1.0)
+
+
+def test_softmax_is_stable_at_extreme_logits() -> None:
+    p = Policy([[1000.0, -1000.0, 0.0]])
+    probs = p.probs(0)
+    assert all(math.isfinite(x) for x in probs)
+    assert math.isclose(math.fsum(probs), 1.0)
+
+
+def test_log_probs_match_log_of_probs() -> None:
+    p = _policy()
+    for row in range(p.n_prompts):
+        for lp, pr in zip(p.log_probs(row), p.probs(row)):
+            assert math.isclose(lp, math.log(pr))
+
+
+def test_step_returns_new_policy_without_mutating_original() -> None:
+    p = _policy()
+    before = [list(row) for row in p.theta]
+    grad = [[0.01, -0.02, 0.03], [-0.04, 0.05, -0.06]]
+    q = p.step(grad, lr=0.1)
+    assert q is not p
+    assert p.theta == before
+    assert q.theta != p.theta
+
+
+def test_grad_from_logpi_uses_softmax_backward() -> None:
+    p = _policy()
+    g = [[0.3, -0.1, 0.2], [0.0, 0.4, -0.2]]
+    out = p.grad_from_logpi(g)
+    for row in range(p.n_prompts):
+        total = math.fsum(g[row])
+        probs = p.probs(row)
+        expected = [g[row][j] - probs[j] * total for j in range(p.k)]
+        assert out[row] == expected
+
+
+def test_grad_from_logpi_is_zero_sum_per_row() -> None:
+    # π 的 softmax 反向必落在 θ 的零和子空间：Σ_j ∂L/∂θ_pj = 0。
+    p = _policy()
+    out = p.grad_from_logpi([[0.3, -0.1, 0.2], [0.7, 0.1, -0.2]])
+    for row in out:
+        assert math.isclose(math.fsum(row), 0.0, abs_tol=1e-15)
+
+
+def test_entropy_of_uniform_distribution_is_log_k() -> None:
+    p = Policy([[0.0, 0.0, 0.0, 0.0]])
+    assert math.isclose(p.entropy(0), math.log(4))
+
+
+def test_kl_to_self_is_zero() -> None:
+    p = _policy()
+    for row in range(p.n_prompts):
+        assert math.isclose(p.kl(row, p), 0.0, abs_tol=1e-15)
