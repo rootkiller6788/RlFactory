@@ -182,7 +182,7 @@ L4-rlfactory/
 │   └── cli.py                  CLI（3 个写命令 + 11 个只读命令）
 ├── main.py                     零安装入口
 ├── out/                        产物（.gitignore 里）
-└── tests/                      空 —— 见 A.6
+└── tests/                      import / CLI 契约冒烟 —— 见 A.6
 ```
 
 ## A.2 形状与不变量
@@ -288,8 +288,9 @@ python main.py dump-config    # 把代码里的 DEFAULTS 落盘到 configs/defau
 
 ## A.6 关于 `tests/`
 
-本工作区的约定是**不写 pytest，把验证放进流水线自身的运行时核对**。所以这里的
-`tests/` 是空的，质量闸门是 `acceptance.py`：
+本工作区的约定是**把验证放进流水线自身的运行时核对**，所以这里只有一层很薄的
+pytest 冒烟（`test_import.py` 保证每个模块能干净 import，`test_cli_contract.py`
+保证 `--help` 与 `check` 的退出码契约）；**质量闸门仍然是 `acceptance.py`**：
 
 - **15 条门槛**核对这一批结果：算法数（离线 / 在线）、对比表行数、互不相同的 q_gain 个数、
   最好的 q_gain 与胜率、**最好算法不该是薅羊毛最多的**、KL 消融的**端点比值**（尺度无关）、
