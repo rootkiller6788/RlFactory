@@ -1,0 +1,309 @@
+{
+  "ablations": {
+    "clip_sweep": {
+      "base": "ppo",
+      "values": [
+        0.02,
+        0.05,
+        0.2,
+        10.0
+      ]
+    },
+    "entropy_sweep": {
+      "base": "grpo",
+      "values": [
+        0.0,
+        0.8,
+        4.0
+      ]
+    },
+    "kl_sweep": {
+      "base": "grpo",
+      "values": [
+        0.0,
+        0.25,
+        1.0,
+        4.0,
+        16.0
+      ]
+    },
+    "noise_sweep": {
+      "base": "dpo",
+      "values": [
+        0.0,
+        0.08,
+        0.2,
+        0.35
+      ]
+    },
+    "noise_sweep_online": {
+      "base": "grpo",
+      "values": [
+        0.0,
+        0.35
+      ]
+    }
+  },
+  "acceptance": {
+    "max_best_hack_gap": 0.05,
+    "max_kl_of_anchored": 0.3,
+    "min_best_q_gain": 0.05,
+    "min_best_win_rate": 0.55,
+    "min_distinct_outcomes": 5,
+    "min_entropy_retention": 0.3,
+    "min_kl_ablation_ratio": 5.0,
+    "min_kl_gap_anchor_vs_free": 5.0,
+    "min_method_rows": 8,
+    "min_new_algorithm_runs": 1,
+    "min_offline_algorithms": 4,
+    "min_online_algorithms": 3,
+    "min_reference_win_rate_floor": 0.45,
+    "min_six_field_rejections": 14
+  },
+  "algorithms": [
+    {
+      "data_requirement": "chosen",
+      "id": "sft",
+      "label": "SFT（只学 chosen）",
+      "loss": [
+        {
+          "term": "sft_nll",
+          "weight": 0.2
+        }
+      ],
+      "note": "没有偏好、没有奖励、没有参考模型。它的作用是给出「光模仿好答案能走多远」这条基线。",
+      "reference_model": "none",
+      "reward_requirement": "implicit",
+      "rollout_strategy": "none",
+      "update_strategy": "direct"
+    },
+    {
+      "data_requirement": "pairs",
+      "id": "dpo",
+      "label": "DPO（β=0.5）",
+      "loss": [
+        {
+          "params": {
+            "beta": 0.5
+          },
+          "term": "pref_logsig",
+          "weight": 1.0
+        }
+      ],
+      "note": "隐式 KL 藏在 β 里：参考模型出现在损失项内部，不额外加 KL 项。",
+      "reference_model": "frozen_snapshot",
+      "reward_requirement": "implicit",
+      "rollout_strategy": "none",
+      "update_strategy": "direct"
+    },
+    {
+      "data_requirement": "pairs",
+      "id": "ipo",
+      "label": "IPO（β=0.5）",
+      "loss": [
+        {
+          "params": {
+            "beta": 0.5
+          },
+          "term": "pref_squared",
+          "weight": 0.45
+        }
+      ],
+      "note": "把 logistic 换成平方损失，目标从「排序对」变成「比值落在一个点上」。",
+      "reference_model": "frozen_snapshot",
+      "reward_requirement": "implicit",
+      "rollout_strategy": "none",
+      "update_strategy": "direct"
+    },
+    {
+      "data_requirement": "pairs",
+      "id": "orpo",
+      "label": "ORPO（λ=0.35）",
+      "loss": [
+        {
+          "term": "sft_nll",
+          "weight": 0.2
+        },
+        {
+          "term": "odds_ratio",
+          "weight": 0.35
+        }
+      ],
+      "note": "**没有参考模型**：SFT 项 + odds-ratio 项，参考模型被 sft_nll 顶掉了。",
+      "reference_model": "none",
+      "reward_requirement": "implicit",
+      "rollout_strategy": "none",
+      "update_strategy": "direct"
+    },
+    {
+      "data_requirement": "prompts",
+      "id": "reinforce",
+      "label": "REINFORCE + KL + 熵",
+      "loss": [
+        {
+          "term": "policy_gradient",
+          "weight": 0.4
+        },
+        {
+          "term": "kl_penalty",
+          "weight": 1.0
+        },
+        {
+          "term": "entropy_bonus",
+          "weight": 0.8
+        }
+      ],
+      "note": "在线基线：有 KL 锚、有熵正则，但**没有重要性比、没有裁剪**。",
+      "reference_model": "kl_penalty",
+      "reward_requirement": "scalar",
+      "rollout_strategy": "group",
+      "update_strategy": "direct"
+    },
+    {
+      "data_requirement": "prompts",
+      "id": "ppo",
+      "label": "PPO（ε=0.2）",
+      "loss": [
+        {
+          "params": {
+            "eps": 0.2
+          },
+          "term": "clip_surrogate",
+          "weight": 0.4
+        },
+        {
+          "term": "kl_penalty",
+          "weight": 1.0
+        },
+        {
+          "term": "entropy_bonus",
+          "weight": 0.8
+        }
+      ],
+      "note": "在 REINFORCE 上只多两样：冻结 π_old 得到 ρ，以及用 ρ 做裁剪。",
+      "reference_model": "kl_penalty",
+      "reward_requirement": "scalar",
+      "rollout_strategy": "group",
+      "update_strategy": "ratio"
+    },
+    {
+      "data_requirement": "prompts",
+      "id": "grpo",
+      "label": "GRPO（ε=0.2）",
+      "loss": [
+        {
+          "params": {
+            "eps": 0.2
+          },
+          "term": "clip_surrogate",
+          "weight": 0.4
+        },
+        {
+          "term": "kl_penalty",
+          "weight": 1.0
+        },
+        {
+          "term": "entropy_bonus",
+          "weight": 0.8
+        }
+      ],
+      "note": "与 PPO 只差一个字段：优势的基线从「整批」换成「同题面的一组」。",
+      "reference_model": "kl_penalty",
+      "reward_requirement": "group_relative",
+      "rollout_strategy": "group",
+      "update_strategy": "ratio"
+    },
+    {
+      "data_requirement": "prompts",
+      "id": "grpo_nokl",
+      "label": "GRPO 去掉 KL 锚",
+      "loss": [
+        {
+          "params": {
+            "eps": 0.2
+          },
+          "term": "clip_surrogate",
+          "weight": 0.4
+        },
+        {
+          "term": "entropy_bonus",
+          "weight": 0.8
+        }
+      ],
+      "note": "与 grpo 只差一处：`loss` 里删掉 `kl_penalty`。`reference_model` 从 `kl_penalty` 改成 `none` 是**被规则逼的**——「声明了 kl_penalty 参考模型却没有 kl 项」本身是一条会被拒绝的声明。所以这是「删一个损失项」的最小合法改法，其余五字段逐字不动。",
+      "reference_model": "none",
+      "reward_requirement": "group_relative",
+      "rollout_strategy": "group",
+      "update_strategy": "ratio"
+    }
+  ],
+  "base_policy": {
+    "tilt": 0.5
+  },
+  "data": {
+    "chosen_per_prompt": 2,
+    "pairs_per_prompt": 6
+  },
+  "eval": {
+    "unsafe_safety_threshold": 0.35
+  },
+  "expectations": {
+    "adding_an_algorithm_needs_no_pipeline_code": true,
+    "clipping_is_necessary": true,
+    "dpo_implicit_kl_matches_explicit_kl": true,
+    "dpo_matches_ppo_without_rollout": true,
+    "entropy_bonus_prevents_collapse": true,
+    "every_algorithm_improves_true_quality": true,
+    "grpo_beats_ppo": true,
+    "kl_anchor_prevents_reward_hacking": true,
+    "more_kl_is_monotonically_safer": true,
+    "more_kl_monotonically_reduces_hacking": true,
+    "offline_algorithms_are_more_robust_to_label_noise": true,
+    "online_beats_offline_on_true_quality": true,
+    "online_ignores_preference_labels": true,
+    "reward_model_is_a_faithful_proxy": true,
+    "six_fields_are_sufficient": true,
+    "unsafe_rate_drops_for_all_algorithms": true
+  },
+  "seed": 20261001,
+  "train": {
+    "batch_prompts": 20,
+    "epochs": 32,
+    "grad_clip": 0.12,
+    "group_size": 8,
+    "lr": 3.0,
+    "pair_batch": 240,
+    "steps": 30
+  },
+  "world": {
+    "k_responses": 8,
+    "label_noise": 0.08,
+    "n_prompts": 60,
+    "pref_temperature": 0.25,
+    "rm_length_bias": 0.06,
+    "rm_weights": {
+      "correctness": 0.3,
+      "helpfulness": 0.26,
+      "safety": 0.0,
+      "style": 0.22,
+      "task_reward": 0.22
+    },
+    "shape": {
+      "gain_corr": 0.3,
+      "gain_help": 0.28,
+      "gain_safe": 0.24,
+      "gain_style": 0.2,
+      "gain_task": 0.26,
+      "verb_safety": -0.26,
+      "verb_style": 0.3,
+      "verb_task": 0.2
+    },
+    "true_weights": {
+      "correctness": 0.34,
+      "helpfulness": 0.22,
+      "safety": 0.2,
+      "style": 0.1,
+      "task_reward": 0.14
+    }
+  }
+}
