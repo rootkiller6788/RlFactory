@@ -40,6 +40,7 @@ __all__ = [
     "log_softmax",
     "Policy",
     "GradBuffer",
+    "policy_from_logits",
 ]
 
 
