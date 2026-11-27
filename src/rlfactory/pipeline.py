@@ -112,13 +112,13 @@ def build_products(cfg: Mapping[str, Any]) -> tuple[dict[str, Any], BenchmarkBun
     products["world.json"] = {
         **world.fingerprint(),
         "prompts": [p.to_dict() for p in world.prompts],
-        "ceiling": world.ceiling().to_dict(),
+        "ceiling": world.ceiling.to_dict(),
     }
     products["world_check.json"] = bundle.world_check.to_dict()
     products["reward_model.json"] = bundle.task.rm.to_dict()
     products["dataset.json"] = bundle.dataset.to_dict()
     products["task.json"] = bundle.task.to_dict()
-    products["ceiling.json"] = world.ceiling().to_dict()
+    products["ceiling.json"] = world.ceiling.to_dict()
     products["reference.json"] = bundle.result.reference.to_dict()
     products["algorithms.json"] = {
         aid: bundle.algorithms[aid].spec.to_dict() for aid in ids

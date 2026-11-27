@@ -599,7 +599,7 @@ def benchmark(cfg: Mapping[str, Any]) -> BenchmarkBundle:
     return BenchmarkBundle(
         result=BenchmarkResult(
             rows=tuple(rows),
-            ceiling=world.ceiling(),
+            ceiling=world.ceiling,
             reference=ref_metrics,
             cost=cost,
             ablations=ablations,

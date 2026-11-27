@@ -160,7 +160,7 @@ def check_world(world: World) -> WorldCheck:
             style.append(r.comp("style"))
             verb.append(r.verbosity)
 
-    ceil = world.ceiling()
+    ceil = world.ceiling
     warnings: list[str] = []
     if ceil.argmax_agreement > 0.9:
         warnings.append(

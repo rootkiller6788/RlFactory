@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Any, ClassVar, Mapping, Sequence
 
 __all__ = [
@@ -182,9 +183,14 @@ class World:
         base = math.fsum(w * c for w, c in zip(self.rm_weights, r.components))
         return base + self.rm_length_bias * r.verbosity
 
+    @cached_property
     def ceiling(self) -> "WorldCeiling":
         """世界的绝对上界。**这是世界属性，不是算法属性** —— 所以它由 benchmark 算，
-        不是某个算法声明出来的。"""
+        不是某个算法声明出来的。
+
+        用 `cached_property` 缓存：它只依赖不可变的世界，而一条流水线里会被
+        `check_world` / `benchmark` / `build_products` 反复取用。缓存不改值，
+        只避免把同一份 480 个回答的上界算四遍。"""
         q_oracle = []
         rm_oracle = []
         q_argmax_is_rm_argmax = []
