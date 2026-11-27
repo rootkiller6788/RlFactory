@@ -68,3 +68,31 @@ def test_kl_to_self_is_zero() -> None:
     p = _policy()
     for row in range(p.n_prompts):
         assert math.isclose(p.kl(row, p), 0.0, abs_tol=1e-15)
+
+
+def test_log_probs_is_cached_but_returns_a_copy() -> None:
+    # 缓存是内部实现；调用方拿到的必须是独立列表，改它不能污染缓存。
+    p = _policy()
+    a = p.log_probs(0)
+    b = p.log_probs(0)
+    assert a == b and a is not b
+    a[0] = 999.0
+    assert p.log_probs(0) == b
+
+
+def test_probs_is_exp_of_log_probs_bitwise() -> None:
+    # 缓存实现把 `probs` 从 `log_probs` 取 exp；必须与 `softmax(θ)` 逐位一致。
+    p = _policy()
+    for row in range(p.n_prompts):
+        assert p.probs(row) == [math.exp(x) for x in p.log_probs(row)]
+
+
+def test_grad_from_logpi_keeps_all_zero_rows_at_zero() -> None:
+    # 全零行（非批次题面）跳过 probs 后，输出仍必须是精确的 0。
+    p = _policy()
+    row = [0.3, -0.1, 0.2]
+    out = p.grad_from_logpi([row, [0.0, 0.0, 0.0]])
+    assert out[1] == [0.0, 0.0, 0.0]
+    total = math.fsum(row)
+    pr = p.probs(0)
+    assert out[0] == [row[j] - pr[j] * total for j in range(3)]
