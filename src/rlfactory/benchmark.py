@@ -277,6 +277,10 @@ def run_ablations(
     """
     by_id = {a.spec.id: a for a in registry.values()}
     out: dict[str, Any] = {}
+    # 默认 Task 在数据/世界不变时对每个格点都是同一份。原来每个格点都
+    # `build_task(world, cfg)` 一次（内部会重建 360 条偏好标注），
+    # kl / clip / entropy 三条扫描就重复建了 12 次。
+    task_default = build_task(world, cfg)
 
     def _train_and_measure(
         raw: Mapping[str, Any],
@@ -323,7 +327,7 @@ def run_ablations(
             _train_and_measure(
                 raw,
                 world_use=world,
-                task_use=build_task(world, cfg),
+                task_use=task_default,
                 base_use=base,
                 ref_use=ref_stats,
                 tag=f"kl={v:g}",
@@ -351,7 +355,7 @@ def run_ablations(
             _train_and_measure(
                 raw,
                 world_use=world,
-                task_use=build_task(world, cfg),
+                task_use=task_default,
                 base_use=base,
                 ref_use=ref_stats,
                 tag=f"eps={v:g}",
@@ -378,7 +382,7 @@ def run_ablations(
             _train_and_measure(
                 raw,
                 world_use=world,
-                task_use=build_task(world, cfg),
+                task_use=task_default,
                 base_use=base,
                 ref_use=ref_stats,
                 tag=f"ent={v:g}",
