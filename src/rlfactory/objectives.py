@@ -123,11 +123,26 @@ def _t_sft_nll(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
     return total / n, g
 
 
-def _pair_delta(ctx: TermContext, row: int, w: int, l: int) -> float:
-    """`Δ = (logπ_w − logπ_ref_w) − (logπ_l − logπ_ref_l)`。"""
-    lp = ctx.policy.log_probs(row)
-    lr = ctx.ref.log_probs(row) if ctx.ref is not None else [0.0] * ctx.k
-    return (lp[w] - lr[w]) - (lp[l] - lr[l])
+def _pair_deltas(
+    ctx: TermContext, pairs: Sequence[tuple[int, int, int]]
+) -> list[tuple[int, int, int, float]]:
+    """逐对产出 `(row, win, lose, Δ)`，`Δ = (logπ_w − logπ_ref_w) − (logπ_l − logπ_ref_l)`。
+
+    同一题面通常有多条标注，而 `pairs_for_rows` 返回的配对按行下标有序。
+    原来每条标注都重新取一次 `logπ` / `logπ_ref`，这里按行缓存：相邻配对
+    共享同一对向量。运算顺序不变，Δ 逐位相同。
+    """
+    out: list[tuple[int, int, int, float]] = []
+    last_row = -1
+    lp: list[float] = []
+    lr: list[float] = []
+    for (row, w, l) in pairs:
+        if row != last_row:
+            lp = ctx.policy.log_probs(row)
+            lr = ctx.ref.log_probs(row) if ctx.ref is not None else [0.0] * ctx.k
+            last_row = row
+        out.append((row, w, l, (lp[w] - lr[w]) - (lp[l] - lr[l])))
+    return out
 
 
 def _t_pref_logsig(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
@@ -140,8 +155,8 @@ def _t_pref_logsig(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
     g = ctx.new_grad()
     total = 0.0
     pairs = ctx.pairs or ()
-    for (row, w, l) in pairs:
-        z = beta * _pair_delta(ctx, row, w, l)
+    for (row, w, l, delta) in _pair_deltas(ctx, pairs):
+        z = beta * delta
         total += softplus(-z)
         d = -beta * (1.0 - _sigmoid(z))
         g.add(row, w, d)
@@ -164,8 +179,8 @@ def _t_pref_squared(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
     g = ctx.new_grad()
     total = 0.0
     pairs = ctx.pairs or ()
-    for (row, w, l) in pairs:
-        e = beta * _pair_delta(ctx, row, w, l) - 0.5
+    for (row, w, l, delta) in _pair_deltas(ctx, pairs):
+        e = beta * delta - 0.5
         total += e * e
         d = 2.0 * beta * e
         g.add(row, w, d)
@@ -184,8 +199,7 @@ def _t_pref_hinge(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
     total = 0.0
     pairs = ctx.pairs or ()
     n_active = 0
-    for (row, w, l) in pairs:
-        d0 = _pair_delta(ctx, row, w, l)
+    for (row, w, l, d0) in _pair_deltas(ctx, pairs):
         if d0 < margin:
             total += margin - d0
             g.add(row, w, -1.0)
