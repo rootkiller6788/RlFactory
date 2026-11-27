@@ -99,12 +99,17 @@ class Policy:
     PPO 就退化成 REINFORCE，实验看起来「跑通了」，实际什么都没测。
     """
 
-    __slots__ = ("theta", "n_prompts", "k")
+    __slots__ = ("theta", "n_prompts", "k", "_lp", "_pr")
 
     def __init__(self, theta: Sequence[Sequence[float]]) -> None:
         self.theta: list[list[float]] = [list(row) for row in theta]
         self.n_prompts = len(self.theta)
         self.k = len(self.theta[0]) if self.theta else 0
+        # 每行的 `logπ` / `π` 惰性缓存。**只有不可变语义才允许这样做**：
+        # θ 一旦构造就不再变，所以同一行在一轮前向里被多个损失项反复读取时，
+        # `log_softmax` 只算一次。返回给调用方的仍然是**新列表**，缓存不会被外部改坏。
+        self._lp: list[list[float] | None] = [None] * self.n_prompts
+        self._pr: list[list[float] | None] = [None] * self.n_prompts
 
     # ---- 构造
 
@@ -121,10 +126,20 @@ class Policy:
     # ---- 前向
 
     def log_probs(self, p: int) -> list[float]:
-        return log_softmax(self.theta[p])
+        hit = self._lp[p]
+        if hit is None:
+            hit = log_softmax(self.theta[p])
+            self._lp[p] = hit
+        return list(hit)
 
     def probs(self, p: int) -> list[float]:
-        return softmax(self.theta[p])
+        # `π` 由缓存的 `logπ` 取 exp 得到 —— 与 `softmax(θ)` 逐位相同
+        # （`softmax` 本来就是 `exp(log_softmax(θ))`），但省掉一次 `log_softmax`。
+        hit = self._pr[p]
+        if hit is None:
+            hit = [math.exp(v) for v in self.log_probs(p)]
+            self._pr[p] = hit
+        return list(hit)
 
     def log_prob(self, p: int, j: int) -> float:
         return self.log_probs(p)[j]
