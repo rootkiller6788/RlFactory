@@ -635,7 +635,8 @@ def check_structures(cfg: Mapping[str, Any], bundle: Any) -> list[Case]:
     )
 
     # 7. `RewardModel.score` 与 `World.rm_reward` 必须逐位一致
-    world = build_world(cfg)
+    # 复用上面同种子的 `w1`（内容已经验证与另建一份逐位相同），少建一次世界。
+    world = w1
     rm = RewardModel.from_world(world)
     worst = 0.0
     for p in world.prompts:
@@ -656,7 +657,8 @@ def check_structures(cfg: Mapping[str, Any], bundle: Any) -> list[Case]:
         for pa, pb in zip(world.prompts, w3.prompts)
         for a, b in zip(pa.responses, pb.responses)
     )
-    d1 = build_dataset(world, cfg)
+    # `bundle.dataset` 就是 build_dataset(world, cfg) 的同一份结果 —— 不必重建。
+    d1 = bundle.dataset
     d3 = build_dataset(w3, cfg3)
     out.append(
         Case("structure", "label_noise_does_not_touch_world", same_world and d1.pairs != d3.pairs,
