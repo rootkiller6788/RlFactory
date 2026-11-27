@@ -84,8 +84,11 @@ class GradBuffer:
     def add(self, p: int, j: int, v: float) -> None:
         self.data[p][j] += v
 
-    def scale(self, s: float) -> None:
-        for row in self.data:
+    def scale(self, s: float, *, rows: Iterable[int] | None = None) -> None:
+        """整块乘以标量。`rows` 给出时只缩放这些行 —— **调用方必须保证其余行是 0**，
+        于是「跳过它们」与「逐个乘 0」逐位相同（`β·0 = 0`）。"""
+        for p in range(len(self.data)) if rows is None else rows:
+            row = self.data[p]
             for j in range(self.k):
                 row[j] *= s
 

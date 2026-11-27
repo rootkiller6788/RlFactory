@@ -209,7 +209,7 @@ def measure_grad_scales(
         per: dict[str, float] = {}
         for t in algo.spec.loss:
             _, g = evaluate_term(t.term, ctx, t)
-            g.scale(t.weight)
+            g.scale(t.weight, rows=batch.rows)
             dd = policy.grad_from_logpi(g.data)
             per[t.term] = math.sqrt(math.fsum(x * x for row in dd for x in row))
         out[aid] = per

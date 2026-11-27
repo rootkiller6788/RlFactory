@@ -197,7 +197,7 @@ class CompiledAlgorithm:
             weighted = t.weight * value
             loss += weighted
             share[t.term] = share.get(t.term, 0.0) + weighted
-            g.scale(t.weight)
+            g.scale(t.weight, rows=batch.rows)
             # 损失项只写 `batch.rows` 这些行（`TermContext.rows` 就是它），
             # 其余行的梯度恒为 0 —— 跳过它们只是省掉「把 0 加到 0 上」，
             # 累加结果逐位不变。
