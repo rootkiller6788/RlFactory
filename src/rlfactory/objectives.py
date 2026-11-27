@@ -260,10 +260,11 @@ def _t_policy_gradient(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer
     for row in ctx.rows:
         lps = ctx.policy.log_probs(row)
         arow = adv[row]
+        grow = g.data[row]
         for j in range(ctx.k):
             a = float(arow[j])
             total += -a * lps[j]
-            g.add(row, j, -a / nk)
+            grow[j] += -a / nk
     return total / nk, g
 
 
@@ -292,6 +293,7 @@ def _t_clip_surrogate(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]
         lp = ctx.policy.log_probs(row)
         lpo = ctx.old.log_probs(row)
         arow = adv[row]
+        grow = g.data[row]
         for j in range(ctx.k):
             a = float(arow[j])
             rho = math.exp(lp[j] - lpo[j])
@@ -300,7 +302,7 @@ def _t_clip_surrogate(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]
             cut = rho_c * a
             if raw <= cut:
                 total += -raw
-                g.add(row, j, -raw / nk)
+                grow[j] += -raw / nk
             else:
                 # 裁剪生效：这一支对 logπ 的偏导是 0，只贡献数值、不贡献梯度。
                 total += -cut
@@ -328,8 +330,9 @@ def _t_kl_penalty(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
         lr = ctx.ref.log_probs(row)
         pr = ctx.policy.probs(row)
         total += math.fsum(pr[j] * (lp[j] - lr[j]) for j in range(ctx.k))
+        grow = g.data[row]
         for j in range(ctx.k):
-            g.add(row, j, pr[j] * (lp[j] - lr[j] + 1.0) / n)
+            grow[j] += pr[j] * (lp[j] - lr[j] + 1.0) / n
     return total / n, g
 
 
@@ -351,8 +354,9 @@ def _t_entropy_bonus(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
         lp = ctx.policy.log_probs(row)
         pr = ctx.policy.probs(row)
         total += math.fsum(pr[j] * lp[j] for j in range(ctx.k))
+        grow = g.data[row]
         for j in range(ctx.k):
-            g.add(row, j, pr[j] * (lp[j] + 1.0) / n)
+            grow[j] += pr[j] * (lp[j] + 1.0) / n
     return total / n, g
 
 
