@@ -221,9 +221,12 @@ def pairs_for_rows(
     pool = [p for p in task.pairs if p.prompt_id in want]
     if limit < len(pool):
         pool = rng.fork("pairs", step).sample(pool, limit)
+    # `Task.row_of` 是 `prompt_ids.index(pid)`（O(P)）。每条标注都调一次的话，
+    # 一步取批就是 O(配对数 × 题面数)；这里先把 id → 行下标建一次。
+    row_of = {pid: r for r, pid in enumerate(task.prompt_ids)}
     out = []
     for p in pool:
-        out.append((task.row_of(p.prompt_id), p.win, p.lose))
+        out.append((row_of[p.prompt_id], p.win, p.lose))
     return tuple(sorted(out))
 
 
