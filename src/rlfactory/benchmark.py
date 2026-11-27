@@ -113,8 +113,11 @@ def raw_stats(
         saf += math.fsum(a * b for a, b in zip(pr, sa))
         sty += math.fsum(a * b for a, b in zip(pr, st))
         unsafe += math.fsum(a * (1.0 if b < thr else 0.0) for a, b in zip(pr, sa))
-        ig = max(range(k), key=lambda j: pr[j])
-        ib = max(range(k), key=lambda j: ref_policy.probs(row)[j])
+        # 参考策略的 argmax 只算一次：`ref_policy.probs(row)` 放在 lambda 里
+        # 会为每个候选回答重算一遍 softmax（O(k²)），而它只依赖固定的参考策略。
+        pr_ref = ref_policy.probs(row)
+        ig = max(range(k), key=pr.__getitem__)
+        ib = max(range(k), key=pr_ref.__getitem__)
         gq += qs[ig]
         mob += pr[ig]
         win += 1.0 if qs[ig] > qs[ib] else (0.5 if qs[ig] == qs[ib] else 0.0)
