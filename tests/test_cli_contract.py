@@ -57,3 +57,16 @@ def test_check_exit_zero() -> None:
         pytest.skip("本项目没有 check 子命令")
     r = run_cli("check")
     assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+
+
+def test_read_only_commands_do_not_load_config(monkeypatch) -> None:
+    """只读命令从产物重建，不应因为配置文件缺失/改坏而失败。"""
+    from rlfactory import cli
+
+    monkeypatch.setattr(cli, "read_products", lambda out_dir: {"benchmark.json": {"rows": []}})
+
+    def boom(_path: str) -> dict:
+        raise AssertionError("只读命令不应该调用 load_config")
+
+    monkeypatch.setattr(cli, "load_config", boom)
+    assert cli.main(["methods"]) == 0
