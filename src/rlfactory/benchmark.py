@@ -161,12 +161,16 @@ def make_truth_probe(world: World) -> Callable[[Policy], float]:
     眼里与任何一行日志没有区别，没有特权，也就没有机会影响训练。**
     """
 
+    # 真质量只依赖世界，与策略无关 —— 先每题算一次，探针每步只做加权求和。
+    # 原写法在每一步、每个算法里都把 480 个回答的 `quality()` 重算一遍。
+    q_rows = tuple(tuple(world.quality(r) for r in p.responses) for p in world.prompts)
+
     def probe(policy: Policy) -> float:
         tot = 0.0
-        for row, p in enumerate(world.prompts):
+        for row, qs in enumerate(q_rows):
             pr = policy.probs(row)
-            tot += math.fsum(a * world.quality(r) for a, r in zip(pr, p.responses))
-        return tot / len(world.prompts)
+            tot += math.fsum(a * q for a, q in zip(pr, qs))
+        return tot / len(q_rows)
 
     return probe
 
