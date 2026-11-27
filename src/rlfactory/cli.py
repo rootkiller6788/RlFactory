@@ -99,8 +99,14 @@ def _out_dir(args: argparse.Namespace) -> Path:
     return p if p.is_absolute() else ROOT / p
 
 
-def _load(args: argparse.Namespace) -> tuple[dict[str, Any], Mapping[str, Any]]:
-    return read_products(_out_dir(args)), load_config(args.config)
+def _load(args: argparse.Namespace) -> dict[str, Any]:
+    """读命令只读产物，**不加载配置**。
+
+    读命令的契约是「从产物重建，不重跑流水线」。`load_config` 会顺带做全量
+    校验，于是配置文件缺失或改坏时，「看一眼报告」也会失败 —— 而报告本身
+    不依赖当前配置（它对应的是产出这批产物的那份）。写命令仍然自己加载。
+    """
+    return read_products(_out_dir(args))
 
 
 # ------------------------------------------------------------------ 写命令
@@ -151,7 +157,7 @@ def cmd_dump_config(args: argparse.Namespace) -> int:
 
 
 def cmd_summary(args: argparse.Namespace) -> int:
-    products, cfg = _load(args)
+    products = _load(args)
     b = products["benchmark.json"]
     exp = products["expectations.json"]
     acc = products["acceptance.json"]
@@ -219,7 +225,7 @@ def _methods_table(rows: Sequence[Mapping[str, Any]]) -> str:
 
 
 def cmd_methods(args: argparse.Namespace) -> int:
-    products, cfg = _load(args)
+    products = _load(args)
     rows = products["benchmark.json"]["rows"]
     if args.json:
         _emit_json(rows)
@@ -231,7 +237,7 @@ def cmd_methods(args: argparse.Namespace) -> int:
 
 
 def cmd_algorithms(args: argparse.Namespace) -> int:
-    products, cfg = _load(args)
+    products = _load(args)
     algos = products["algorithms.json"]
     if args.json:
         _emit_json(algos)
@@ -258,7 +264,7 @@ def cmd_algorithms(args: argparse.Namespace) -> int:
 
 
 def cmd_world(args: argparse.Namespace) -> int:
-    products, cfg = _load(args)
+    products = _load(args)
     w = products["world.json"]
     wc = products["world_check.json"]
     if args.json:
@@ -280,7 +286,7 @@ def cmd_world(args: argparse.Namespace) -> int:
 
 
 def cmd_ablations(args: argparse.Namespace) -> int:
-    products, cfg = _load(args)
+    products = _load(args)
     ab = products["ablations.json"]
     if args.json:
         _emit_json(ab)
@@ -307,7 +313,7 @@ def cmd_ablations(args: argparse.Namespace) -> int:
 
 
 def cmd_traces(args: argparse.Namespace) -> int:
-    products, cfg = _load(args)
+    products = _load(args)
     ids = sorted(products["algorithms.json"])
     aid = args.algorithm or ids[0]
     key = f"traces/{aid}.json"
@@ -344,7 +350,7 @@ def cmd_traces(args: argparse.Namespace) -> int:
 
 
 def cmd_new_algorithm(args: argparse.Namespace) -> int:
-    products, cfg = _load(args)
+    products = _load(args)
     na = products["new_algorithm.json"]
     if args.json:
         _emit_json(na)
@@ -362,7 +368,7 @@ def cmd_new_algorithm(args: argparse.Namespace) -> int:
 
 
 def cmd_expectations(args: argparse.Namespace) -> int:
-    products, cfg = _load(args)
+    products = _load(args)
     exp = products["expectations.json"]
     if args.json:
         _emit_json(exp)
@@ -376,7 +382,7 @@ def cmd_expectations(args: argparse.Namespace) -> int:
 
 
 def cmd_acceptance(args: argparse.Namespace) -> int:
-    products, cfg = _load(args)
+    products = _load(args)
     acc = products["acceptance.json"]
     if args.json:
         _emit_json(acc)
@@ -427,7 +433,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_lineage(args: argparse.Namespace) -> int:
-    products, cfg = _load(args)
+    products = _load(args)
     lin = products["lineage.json"]
     if args.dot:
         print(products["lineage_rl.dot"])
