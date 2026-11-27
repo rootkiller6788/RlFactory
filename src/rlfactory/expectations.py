@@ -16,8 +16,7 @@
 
 from __future__ import annotations
 
-import math
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping
 
 from .config import EXPECTATION_CLAIMS, expectations_of
 
@@ -60,7 +59,6 @@ def evaluate_expectations(cfg: Mapping[str, Any], bundle: Any) -> dict[str, Any]
         if a.spec.reference_model == "kl_penalty"
     }
     anchored = [r for r in by_id.values() if r.id in anchored_ids]
-    unanchored = [r for r in by_id.values() if r.id not in anchored_ids]
     worst_anchored = max(anchored, key=lambda r: r.hack_gap) if anchored else None
 
     kl_q = _q_by_tag(bundle, "kl_sweep")

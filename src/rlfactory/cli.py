@@ -27,9 +27,9 @@ from . import __version__
 from .acceptance import run_acceptance
 from .benchmark import benchmark
 from .config import load_config
-from .emit import csv_text, dump_json
+from .emit import dump_json
 from .expectations import evaluate_expectations
-from .lineage import build_lineage, check_lineage, to_dot
+from .lineage import build_lineage, check_lineage
 from .pipeline import OUT_FILES, build_products, dump_default_config, read_products, write_products
 from .visualize import render_html
 

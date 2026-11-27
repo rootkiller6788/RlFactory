@@ -24,7 +24,7 @@
 from __future__ import annotations
 
 import math
-from typing import Any, Mapping, Sequence
+from typing import Any, Sequence
 
 from .schema import Response, World
 from .stats import mean, variance

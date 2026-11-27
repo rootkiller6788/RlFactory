@@ -29,12 +29,11 @@ RM 是人类的代理，代理必然有盲区，而 RL 会精确地找到盲区�
 
 from __future__ import annotations
 
-import math
 from typing import Any, Mapping
 
 from .rng import Rng, derive_seed
 from .schema import COMPONENTS, FAMILIES, Prompt, Response, World
-from .stats import clamp, mean
+from .stats import clamp
 
 __all__ = ["build_world", "WorldCheck", "check_world"]
 

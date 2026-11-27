@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping
 
 from .data import Batch, Task, batch_rows, chosen_for_rows, pairs_for_rows
 from .objectives import TERMS, TermContext, evaluate_term

@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import html
 import json
-import math
 from typing import Any, Mapping, Sequence
 
 __all__ = ["render_html"]

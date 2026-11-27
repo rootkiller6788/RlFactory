@@ -29,7 +29,6 @@ config ─┬─ world      真值层（题面 × 候选回答 × 五分量 × �
 
 from __future__ import annotations
 
-import copy
 import datetime as _dt
 import json
 import os
@@ -38,8 +37,8 @@ from typing import Any, Mapping, Sequence
 
 from .acceptance import run_acceptance
 from .benchmark import BenchmarkBundle, benchmark
-from .config import DEFAULTS, load_config, protocol_digest, validate_config, version_digest
-from .emit import csv_text, dump_json, render, write_outputs
+from .config import DEFAULTS, load_config, validate_config
+from .emit import csv_text, dump_json, write_outputs
 from .expectations import evaluate_expectations
 from .lineage import build_lineage, check_lineage, to_dot
 from .report import render_report

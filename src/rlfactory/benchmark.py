@@ -24,12 +24,12 @@ from __future__ import annotations
 import copy
 import math
 from dataclasses import dataclass
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Mapping
 
 from .algorithms import CompiledAlgorithm, compile_registry, spec_from_six
 from .config import ConfigError, protocol_digest, version_digest
 from .data import Task, build_dataset, build_task
-from .objectives import TERMS, TermContext, evaluate_term
+from .objectives import TermContext, evaluate_term
 from .policy import Policy
 from .reward import RewardModel
 from .rng import Rng, derive_seed
@@ -40,9 +40,8 @@ from .schema import (
     EvalMetrics,
     MethodRow,
     World,
-    WorldCeiling,
 )
-from .stats import mean, spearman
+from .stats import spearman
 from .train import TrainOutcome, initial_policy, train_algorithm
 from .world import WorldCheck, build_world, check_world
 
