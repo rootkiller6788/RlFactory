@@ -178,6 +178,12 @@ class Policy:
         out: list[list[float]] = []
         for p in range(self.n_prompts):
             row = g[p]
+            if not any(row):
+                # 非批次行的 ∂L/∂logπ 全为 ±0.0 ⇒ ∂L/∂θ 也全为 ±0.0
+                # （row[j] − π_j·0 = row[j]）。跳过这一行的 `probs`，
+                # 省掉一次 softmax；值逐位不变（符号零也保留）。
+                out.append(list(row))
+                continue
             s = math.fsum(row)
             pr = self.probs(p)
             out.append([row[j] - pr[j] * s for j in range(self.k)])
