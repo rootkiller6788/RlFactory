@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, Sequence
 
 from .algorithms import CompiledAlgorithm, compile_algorithm
 from .data import Task
@@ -77,7 +77,12 @@ def initial_policy(cfg: Mapping[str, Any], n_prompts: int, k: int) -> Policy:
     return Policy([[tilt * rng.normal() for _ in range(k)] for _ in range(n_prompts)])
 
 
-def clip_grad(grad: list[list[float]], max_norm: float) -> list[list[float]]:
+def clip_grad(
+    grad: list[list[float]],
+    max_norm: float,
+    *,
+    rows: Sequence[int] | None = None,
+) -> list[list[float]]:
     """按**全局**范数裁上界（`max_norm <= 0` = 不裁）。
 
     按行裁剪（每个题面各自裁）会把「这道题梯度大」这件事抹掉，而它是有信息的：
@@ -85,14 +90,21 @@ def clip_grad(grad: list[list[float]], max_norm: float) -> list[list[float]]:
 
     **刻意不做「归一化到固定范数」**：那会静默抹掉刹车项（见 `TrainBudget.grad_clip`）。
     量纲差异由各损失项的 `weight` 拉齐，不是由优化器掩盖。
+
+    `rows` 给出时只对这些行求范数并缩放：其余行恒为 0，参与与否逐位相同，
+    只是省掉 `(P−batch)·K` 次「平方再加 0」的扫描。
     """
     if max_norm <= 0.0:
         return grad
-    sq = math.fsum(x * x for row in grad for x in row)
+    idx = range(len(grad)) if rows is None else rows
+    sq = math.fsum(x * x for p in idx for x in grad[p])
     if sq <= max_norm * max_norm or sq <= 0.0:
         return grad
     s = max_norm / math.sqrt(sq)
-    return [[x * s for x in row] for row in grad]
+    out = [list(row) for row in grad]
+    for p in idx:
+        out[p] = [x * s for x in grad[p]]
+    return out
 
 
 def train_algorithm(
@@ -134,7 +146,7 @@ def train_algorithm(
         dtheta: list[list[float]] = [[0.0] * policy.k for _ in range(policy.n_prompts)]
         for _ in range(budget.epochs):
             loss, dtheta, share = algo.grad(policy, ref=ref, old=old, batch=batch)
-            dtheta = clip_grad(dtheta, budget.grad_clip)
+            dtheta = clip_grad(dtheta, budget.grad_clip, rows=batch.rows)
             policy = policy.step(dtheta, budget.lr, ascent=False)
 
         for name, v in share.items():
