@@ -182,7 +182,7 @@ L4-rlfactory/
 │   └── cli.py                  CLI（3 个写命令 + 11 个只读命令）
 ├── main.py                     零安装入口
 ├── out/                        产物（.gitignore 里）
-└── tests/                      import / CLI 契约冒烟 —— 见 A.6
+└── tests/                      import / CLI / 决定论 / 缓存矩阵回归 —— 见 A.6
 ```
 
 ## A.2 形状与不变量
@@ -217,10 +217,10 @@ L4-rlfactory/
 ## A.3 快速开始
 
 ```bash
-python main.py run            # 整条流水线 + 落盘（46 个文件，约 31 s）
-python main.py visualize      # 只重渲染 out/report.html（约 0.7 s）
+python main.py run            # 整条流水线 + 落盘（46 个文件，约 8 s）
+python main.py visualize      # 只重渲染 out/report.html（约 0.3 s）
 python main.py acceptance     # 读产物里的验收清单（15 条门槛 + 44 条对抗用例）
-python main.py check          # **现场重跑**门槛与对抗用例（约 32 s，不写盘）
+python main.py check          # **现场重跑**门槛与对抗用例（约 8.5 s，不写盘）
 python main.py expectations   # 16 条设计期望 vs 实测（6 条被推翻）
 python main.py methods        # 只看多算法对比表
 python main.py dump-config    # 把代码里的 DEFAULTS 落盘到 configs/default.json
@@ -288,9 +288,12 @@ python main.py dump-config    # 把代码里的 DEFAULTS 落盘到 configs/defau
 
 ## A.6 关于 `tests/`
 
-本工作区的约定是**把验证放进流水线自身的运行时核对**，所以这里只有一层很薄的
-pytest 冒烟（`test_import.py` 保证每个模块能干净 import，`test_cli_contract.py`
-保证 `--help` 与 `check` 的退出码契约）；**质量闸门仍然是 `acceptance.py`**：
+本工作区的约定是**把验证放进流水线自身的运行时核对**，所以 `tests/` 只有一层
+回归冒烟（37 条 / 7 个文件）：`test_import.py` 保证每个模块能干净 import，
+`test_cli_contract.py` 守 `--help` / `check` 的退出码契约与「只读命令不依赖配置」，
+`test_rng.py` / `test_emit.py` 守决定论与落盘约定，`test_policy.py` /
+`test_train.py` / `test_matrices.py` 守 softmax 反向、`rows` 快路径与缓存矩阵；
+**质量闸门仍然是 `acceptance.py`**：
 
 - **15 条门槛**核对这一批结果：算法数（离线 / 在线）、对比表行数、互不相同的 q_gain 个数、
   最好的 q_gain 与胜率、**最好算法不该是薅羊毛最多的**、KL 消融的**端点比值**（尺度无关）、
@@ -300,7 +303,7 @@ pytest 冒烟（`test_import.py` 保证每个模块能干净 import，`test_cli_
 
   | 分组 | 条数 | 敲的是什么 |
   | --- | --- | --- |
-  | `gradient` | 10 | 9 个损失项的**解析梯度 vs 中心差分数值梯度**（最大绝对误差 0.000e+00）；以及 `ρ≡1` 时 `clip_surrogate` 与 `policy_gradient` **逐位相同** |
+  | `gradient` | 10 | 9 个损失项的**解析梯度 vs 中心差分数值梯度**（最大绝对误差约 1e-10）；以及 `ρ≡1` 时 `clip_surrogate` 与 `policy_gradient` **逐位相同** |
   | `six_fields` | 15 | 14 条交叉约束的逐条反例 + **反向对照**（合法声明必须通过） |
   | `source` | 4 | 两条读源码的墙（无算法 id 字面量 / 训练侧不读真值）+ 标注侧**必须**读真值 + 用到的原语都已登记 |
   | `structure` | 15 | 字段数、六字段两两不同、`Policy.step` 纯函数、softmax 极值稳定、产物无 NaN、**换种子世界真的变了**、训练与评测的奖励逐位一致、`label_noise` 不动世界、CSV 区分 `None`/`0`、`\n` 换行、HTML 自包含、**单字段消融与扫描格点逐位相同**、**落盘配置 == 代码默认值**、**血缘三条不变量**、**`grad_clip` 有没有在工作** |
@@ -317,9 +320,9 @@ pytest 冒烟（`test_import.py` 保证每个模块能干净 import，`test_cli_
 | --- | --- |
 | 解释器 | CPython 3.13.12（Windows） |
 | 第三方依赖 | **0**（核心链路纯标准库） |
-| `main.py run` | 约 **31 s**（8 算法 × 30 步 × 32 内层 + 5 条消融 + 1 个新算法） |
-| `main.py check` | 约 **32 s**（现场重跑同一条流水线，不写盘） |
-| `main.py visualize` | 约 **0.7 s** |
+| `main.py run` | 约 **8 s**（8 算法 × 30 步 × 32 内层 + 5 条消融 + 1 个新算法） |
+| `main.py check` | 约 **8.5 s**（现场重跑同一条流水线，不写盘） |
+| `main.py visualize` | 约 **0.3 s** |
 | 协议摘要 / 版本摘要 | `7f09948bca52` / `9bf14e148362` |
 | 规模 | 60 题面 × 8 候选 × 5 分量 ｜ 360 条偏好标注 ｜ 480 个 θ |
 
