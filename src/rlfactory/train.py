@@ -127,6 +127,10 @@ def train_algorithm(
     base = initial_policy(cfg, task.n_prompts, task.k)
     policy = base.copy()
     ref = base.copy() if algo.uses_ref else None
+    # 非批次行的 θ 在本步不变，所以它们的 KL / 熵与上一步相同。按行缓存，
+    # 每步只重算本批次的行；未参与过训练的题面（KL=0、熵=基座）用初值。
+    kl_row = [0.0] * base.n_prompts
+    ent_row = [base.entropy(p) for p in range(base.n_prompts)]
 
     brng = rng if rng is not None else Rng(derive_seed(int(cfg["seed"]), "train"))
 
@@ -152,12 +156,16 @@ def train_algorithm(
         for name, v in share.items():
             share_acc[name] = share_acc.get(name, 0.0) + v
         q_mean = float("nan") if truth_probe is None else float(truth_probe(policy))
+        # 只更新本批行的 KL / 熵；非批行在下一步之前不会再变。
+        for p in batch.rows:
+            kl_row[p] = policy.kl(p, base)
+            ent_row[p] = policy.entropy(p)
         records.append(
             StepRecord(
                 step=step,
                 loss=loss,
-                kl=policy.mean_kl(base),
-                entropy=policy.mean_entropy(),
+                kl=math.fsum(kl_row) / policy.n_prompts,
+                entropy=math.fsum(ent_row) / policy.n_prompts,
                 rm_mean=batch.reward_mean,
                 q_mean=q_mean,
                 grad_norm=policy.grad_norm(dtheta, rows=batch.rows),
