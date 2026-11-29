@@ -63,9 +63,10 @@ FORBIDDEN_TRUTH_READERS: tuple[str, ...] = (
     "reward.py",
 )
 
-#: 读真值的两个入口名。用 `ast` 取标识符，而不是搜文本 —— 文档字符串里
-#: 提到这两个名字是**好事**（说明设计意图写下来了），不该被判违规。
-TRUTH_IDENTS: tuple[str, ...] = ("quality", "true_weights")
+#: 读真值的入口名。用 `ast` 取标识符，而不是搜文本 —— 文档字符串里
+#: 提到这些名字是**好事**（说明设计意图写下来了），不该被判违规。
+#: `quality_matrix` 是 `World` 上缓存真值向量的入口，与 `quality` 等价。
+TRUTH_IDENTS: tuple[str, ...] = ("quality", "true_weights", "quality_matrix")
 
 _SRC_DIR = Path(os.path.dirname(os.path.abspath(__file__)))
 
@@ -534,8 +535,9 @@ def check_source_discipline(cfg: Mapping[str, Any]) -> list[Case]:
     )
 
     pos = _identifiers("data.py")
+    reads_truth = any(t in pos for t in TRUTH_IDENTS)
     out.append(
-        Case("source", "labeler_reads_truth", "quality" in pos,
+        Case("source", "labeler_reads_truth", reads_truth,
              "data.py **必须**读真值 —— 它扮演人类标注员。"
              "上面那条只禁训练侧，不禁标注侧；两条一起才是完整的断言")
     )

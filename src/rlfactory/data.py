@@ -146,9 +146,10 @@ def build_dataset(world: World, cfg: Mapping[str, Any]) -> Dataset:
     chosen: dict[str, tuple[int, ...]] = {}
     n_flipped = 0
 
-    for p in world.prompts:
+    for i, p in enumerate(world.prompts):
         prng = root.fork("prompt", p.id)
-        qs = [world.quality(r) for r in p.responses]
+        # 世界已经缓存了每题的真值向量；标注侧只需要读它，不重复算 dot product。
+        qs = world.quality_matrix[i]
         order = sorted(range(p.k), key=lambda j: (-qs[j], j))
         chosen[p.id] = tuple(sorted(order[:n_chosen]))
 
