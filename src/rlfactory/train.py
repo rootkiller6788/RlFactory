@@ -160,7 +160,7 @@ def train_algorithm(
                 entropy=policy.mean_entropy(),
                 rm_mean=batch.reward_mean,
                 q_mean=q_mean,
-                grad_norm=math.sqrt(math.fsum(x * x for row in dtheta for x in row)),
+                grad_norm=policy.grad_norm(dtheta, rows=batch.rows),
             )
         )
 

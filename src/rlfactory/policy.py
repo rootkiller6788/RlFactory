@@ -216,8 +216,13 @@ class Policy:
                 dst[j] = thr[j] + sign * lr * grow[j]
         return Policy(new)
 
-    def grad_norm(self, grad: Sequence[Sequence[float]]) -> float:
-        return math.sqrt(math.fsum(x * x for row in grad for x in row))
+    def grad_norm(
+        self, grad: Sequence[Sequence[float]], *, rows: Iterable[int] | None = None
+    ) -> float:
+        """梯度范数。`rows` 给出时只统计这些行 —— 其余行恒为 0，参与与否
+        对 `fsum`（精确求和）的结果没有影响。"""
+        idx = range(len(grad)) if rows is None else rows
+        return math.sqrt(math.fsum(x * x for p in idx for x in grad[p]))
 
     def to_flat_rows(self) -> list[list[float]]:
         return [list(r) for r in self.theta]
