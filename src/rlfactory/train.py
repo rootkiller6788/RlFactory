@@ -147,7 +147,7 @@ def train_algorithm(
         for _ in range(budget.epochs):
             loss, dtheta, share = algo.grad(policy, ref=ref, old=old, batch=batch)
             dtheta = clip_grad(dtheta, budget.grad_clip, rows=batch.rows)
-            policy = policy.step(dtheta, budget.lr, ascent=False)
+            policy = policy.step(dtheta, budget.lr, ascent=False, rows=batch.rows)
 
         for name, v in share.items():
             share_acc[name] = share_acc.get(name, 0.0) + v

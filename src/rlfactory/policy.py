@@ -192,13 +192,28 @@ class Policy:
             out.append([row[j] - pr[j] * s for j in range(self.k)])
         return out
 
-    def step(self, grad: Sequence[Sequence[float]], lr: float, *, ascent: bool = True) -> "Policy":
-        """`θ ← θ ∓ lr·grad`。返回**新对象**（见类文档）。"""
+    def step(
+        self,
+        grad: Sequence[Sequence[float]],
+        lr: float,
+        *,
+        ascent: bool = True,
+        rows: Iterable[int] | None = None,
+    ) -> "Policy":
+        """`θ ← θ ∓ lr·grad`。返回**新对象**（见类文档）。
+
+        `rows` 给出时只更新这些题面行，其余行原样复制。训练里梯度只写本批次的
+        题面行，未给出的行 `grad` 恒为 0 —— 复制与「加 0」逐位相同，但省掉
+        `(P−batch)·K` 次浮点乘法。不传 `rows` 时行为与之前完全一致。
+        """
         sign = 1.0 if ascent else -1.0
-        new = [
-            [self.theta[p][j] + sign * lr * grad[p][j] for j in range(self.k)]
-            for p in range(self.n_prompts)
-        ]
+        new = [list(row) for row in self.theta]
+        for p in range(self.n_prompts) if rows is None else rows:
+            thr = self.theta[p]
+            grow = grad[p]
+            dst = new[p]
+            for j in range(self.k):
+                dst[j] = thr[j] + sign * lr * grow[j]
         return Policy(new)
 
     def grad_norm(self, grad: Sequence[Sequence[float]]) -> float:
