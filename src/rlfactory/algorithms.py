@@ -118,9 +118,10 @@ class CompiledAlgorithm:
             rewards: list[float] = []
             groups: list[int] = []
             for r in rows:
-                for resp in task.responses[r]:
-                    rewards.append(task.rm.score(resp))
-                    groups.append(r)
+                # 奖励只依赖固定的 rm 与候选回答，Task 已经缓存了整张表；
+                # 这里按行拼接，顺序与「逐回答打分」完全一致。
+                rewards.extend(task.reward_matrix[r])
+                groups.extend([r] * k)
             flat = compute_advantages(
                 rewards, mode=self.reward_requirement, groups=groups
             )

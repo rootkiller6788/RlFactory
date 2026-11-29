@@ -24,6 +24,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Any, Mapping, Sequence
 
 from .reward import RewardModel
@@ -74,6 +75,16 @@ class Task:
 
     def row_of(self, pid: str) -> int:
         return self.prompt_ids.index(pid)
+
+    @cached_property
+    def reward_matrix(self) -> tuple[tuple[float, ...], ...]:
+        """每题每个候选回答的奖励分。
+
+        `rm` 在 `Task` 的生命周期里是固定的，而 `build_batch` 每步都要给本批
+        题面的全部候选打分 —— 原来每个算法、每个训练步都重新调用一遍
+        `rm.score()`。缓存只是把同一个纯函数的结果存下来，值逐位相同。
+        """
+        return tuple(tuple(self.rm.score(r) for r in row) for row in self.responses)
 
     def to_dict(self) -> dict[str, Any]:
         return {
