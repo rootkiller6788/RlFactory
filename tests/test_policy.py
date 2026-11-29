@@ -96,3 +96,19 @@ def test_grad_from_logpi_keeps_all_zero_rows_at_zero() -> None:
     total = math.fsum(row)
     pr = p.probs(0)
     assert out[0] == [row[j] - pr[j] * total for j in range(3)]
+
+
+def test_step_with_rows_matches_full_step() -> None:
+    # rows 只跳过「加 0」的行，结果必须与整表 step 逐位相同。
+    p = _policy()
+    grad = [[0.01, -0.02, 0.03], [0.0, 0.0, 0.0]]
+    full = p.step(grad, 0.1, ascent=False)
+    part = p.step(grad, 0.1, ascent=False, rows=(0,))
+    assert part.theta == full.theta
+    assert p.theta == _policy().theta  # 原对象仍未被改
+
+
+def test_grad_norm_with_rows_matches_full() -> None:
+    p = _policy()
+    grad = [[0.3, -0.1, 0.2], [0.0, 0.0, 0.0]]
+    assert p.grad_norm(grad, rows=(0,)) == p.grad_norm(grad)
