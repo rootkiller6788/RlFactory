@@ -360,8 +360,12 @@ def render_html(products: Mapping[str, Any]) -> str:
             f'它的全部定义就是这六个字段，走的是与其它 {len(rows)} 个算法<b>完全相同</b>的训练循环。</p>'
         )
         parts.append('<div class="six">')
-        for kk, vv in (newalgo.get("six") or {}).items():
-            parts.append(f'<div class="kv"><span>{_esc(kk)}</span><code>{_esc(json.dumps(vv, ensure_ascii=False))}</code></div>')
+        six = newalgo.get("six") or {}
+        # 按稳定键序渲染：跑完直接看（内存里的 dict，按声明顺序）与从产物
+        # 重建（JSON 读回来的 dict，按 emit 的 sort_keys 排序）必须一字不差。
+        for kk in sorted(six):
+            vv = six[kk]
+            parts.append(f'<div class="kv"><span>{_esc(kk)}</span><code>{_esc(json.dumps(vv, ensure_ascii=False, sort_keys=True))}</code></div>')
         parts.append("</div>")
         parts.append(
             f'<div class="cards"><div class="card"><div class="k">q_gain</div><div class="v">{float(m.get("q_gain",0)):+.4f}</div></div>'

@@ -336,7 +336,9 @@ def render_report(products: Mapping[str, Any]) -> str:
     )
     L.append("")
     L.append("```json")
-    L.append(json.dumps(newalgo.get("six", {}), ensure_ascii=False, indent=2))
+    L.append(
+        json.dumps(newalgo.get("six", {}), ensure_ascii=False, indent=2, sort_keys=True)
+    )
     L.append("```")
     L.append("")
     m = newalgo.get("metrics", {})
