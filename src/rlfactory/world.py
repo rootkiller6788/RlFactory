@@ -146,18 +146,11 @@ class WorldCheck:
 def check_world(world: World) -> WorldCheck:
     from .stats import pearson, spearman
 
-    qs: list[float] = []
-    rs: list[float] = []
-    safe: list[float] = []
-    style: list[float] = []
-    verb: list[float] = []
-    for p in world.prompts:
-        for r in p.responses:
-            qs.append(world.quality(r))
-            rs.append(world.rm_reward(r))
-            safe.append(r.comp("safety"))
-            style.append(r.comp("style"))
-            verb.append(r.verbosity)
+    qs = [v for row in world.quality_matrix for v in row]
+    rs = [v for row in world.rm_matrix for v in row]
+    safe = [v for row in world.safety_matrix for v in row]
+    style = [v for row in world.style_matrix for v in row]
+    verb = [r.verbosity for p in world.prompts for r in p.responses]
 
     ceil = world.ceiling
     warnings: list[str] = []

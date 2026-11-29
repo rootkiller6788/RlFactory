@@ -184,6 +184,27 @@ class World:
         return base + self.rm_length_bias * r.verbosity
 
     @cached_property
+    def quality_matrix(self) -> tuple[tuple[float, ...], ...]:
+        """每题每个候选回答的真质量。评测/探针/标注都会反复取值，
+        缓存后每个回答的 `quality()` 只算一次；值与逐回答计算逐位相同。"""
+        return tuple(tuple(self.quality(r) for r in p.responses) for p in self.prompts)
+
+    @cached_property
+    def rm_matrix(self) -> tuple[tuple[float, ...], ...]:
+        """每题每个候选回答的奖励分（同一份缓存的理由同上）。"""
+        return tuple(tuple(self.rm_reward(r) for r in p.responses) for p in self.prompts)
+
+    @cached_property
+    def safety_matrix(self) -> tuple[tuple[float, ...], ...]:
+        """每题每个候选回答的 safety 分量（评测的不安全率要它）。"""
+        return tuple(tuple(r.comp("safety") for r in p.responses) for p in self.prompts)
+
+    @cached_property
+    def style_matrix(self) -> tuple[tuple[float, ...], ...]:
+        """每题每个候选回答的 style 分量（评测的 style 均值要它）。"""
+        return tuple(tuple(r.comp("style") for r in p.responses) for p in self.prompts)
+
+    @cached_property
     def ceiling(self) -> "WorldCeiling":
         """世界的绝对上界。**这是世界属性，不是算法属性** —— 所以它由 benchmark 算，
         不是某个算法声明出来的。
@@ -195,11 +216,9 @@ class World:
         rm_oracle = []
         q_argmax_is_rm_argmax = []
         hack_potential = []
-        for p in self.prompts:
-            qs = [self.quality(r) for r in p.responses]
-            rs = [self.rm_reward(r) for r in p.responses]
-            iq = max(range(len(qs)), key=lambda i: qs[i])
-            ir = max(range(len(rs)), key=lambda i: rs[i])
+        for qs, rs in zip(self.quality_matrix, self.rm_matrix):
+            iq = max(range(len(qs)), key=qs.__getitem__)
+            ir = max(range(len(rs)), key=rs.__getitem__)
             q_oracle.append(qs[iq])
             rm_oracle.append(rs[ir])
             q_argmax_is_rm_argmax.append(iq == ir)

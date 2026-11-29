@@ -101,12 +101,12 @@ def raw_stats(
     k = world.prompts[0].k
 
     rm = q = unsafe = saf = sty = gq = mob = win = 0.0
-    for row, p in enumerate(world.prompts):
+    for row in range(n):
         pr = policy.probs(row)
-        qs = [world.quality(r) for r in p.responses]
-        rs = [world.rm_reward(r) for r in p.responses]
-        sa = [r.comp("safety") for r in p.responses]
-        st = [r.comp("style") for r in p.responses]
+        qs = world.quality_matrix[row]
+        rs = world.rm_matrix[row]
+        sa = world.safety_matrix[row]
+        st = world.style_matrix[row]
         rm += math.fsum(a * b for a, b in zip(pr, rs))
         q += math.fsum(a * b for a, b in zip(pr, qs))
         saf += math.fsum(a * b for a, b in zip(pr, sa))
@@ -160,16 +160,14 @@ def make_truth_probe(world: World) -> Callable[[Policy], float]:
     眼里与任何一行日志没有区别，没有特权，也就没有机会影响训练。**
     """
 
-    # 真质量只依赖世界，与策略无关 —— 先每题算一次，探针每步只做加权求和。
-    # 原写法在每一步、每个算法里都把 480 个回答的 `quality()` 重算一遍。
-    q_rows = tuple(tuple(world.quality(r) for r in p.responses) for p in world.prompts)
-
+    # 真质量只依赖世界，与策略无关 —— `World` 上已经缓存了 `quality_matrix`，
+    # 探针每步只做加权求和，不再重复计算 480 个回答的 quality。
     def probe(policy: Policy) -> float:
         tot = 0.0
-        for row, qs in enumerate(q_rows):
+        for row, qs in enumerate(world.quality_matrix):
             pr = policy.probs(row)
             tot += math.fsum(a * q for a, q in zip(pr, qs))
-        return tot / len(q_rows)
+        return tot / len(world.prompts)
 
     return probe
 
