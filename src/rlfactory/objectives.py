@@ -114,8 +114,9 @@ def _t_sft_nll(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
         lps = ctx.policy.log_probs(row)
         inv = 1.0 / len(js)
         total += -math.fsum(lps[j] for j in js) * inv
+        grow = g.data[row]
         for j in js:
-            g.add(row, j, -inv)
+            grow[j] += -inv
         n += 1
     if n == 0:
         return 0.0, g
@@ -159,8 +160,9 @@ def _t_pref_logsig(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
         z = beta * delta
         total += softplus(-z)
         d = -beta * (1.0 - _sigmoid(z))
-        g.add(row, w, d)
-        g.add(row, l, -d)
+        grow = g.data[row]
+        grow[w] += d
+        grow[l] += -d
     n = len(pairs)
     if n == 0:
         return 0.0, g
@@ -183,8 +185,9 @@ def _t_pref_squared(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
         e = beta * delta - 0.5
         total += e * e
         d = 2.0 * beta * e
-        g.add(row, w, d)
-        g.add(row, l, -d)
+        grow = g.data[row]
+        grow[w] += d
+        grow[l] += -d
     n = len(pairs)
     if n == 0:
         return 0.0, g
@@ -202,8 +205,9 @@ def _t_pref_hinge(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
     for (row, w, l, d0) in _pair_deltas(ctx, pairs):
         if d0 < margin:
             total += margin - d0
-            g.add(row, w, -1.0)
-            g.add(row, l, 1.0)
+            grow = g.data[row]
+            grow[w] += -1.0
+            grow[l] += 1.0
             n_active += 1
     if not pairs:
         return 0.0, g
@@ -229,8 +233,9 @@ def _t_odds_ratio(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
         s = (lp[w] - math.log(om_w)) - (lp[l] - math.log(om_l))
         total += softplus(-s)
         d = -(1.0 - _sigmoid(s))
-        g.add(row, w, d / om_w)
-        g.add(row, l, -d / om_l)
+        grow = g.data[row]
+        grow[w] += d / om_w
+        grow[l] += -d / om_l
     n = len(pairs)
     if n == 0:
         return 0.0, g
