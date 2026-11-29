@@ -457,7 +457,8 @@ def check_gradients() -> list[Case]:
         lt = LossTerm(name, 1.0, _GRAD_PARAMS[name])
         _, g = evaluate_term(name, ctx(base), lt)
         dth = base.grad_from_logpi(g.data)
-        worst = 0.0
+        worst = 0.0    # 超容差的误差：决定这条用例是否通过
+        max_err = 0.0  # 实测最大绝对误差：报告用（哪怕全部通过也要有真数）
         for i in range(p):
             for j in range(k):
                 th = [list(r) for r in base.theta]
@@ -468,11 +469,12 @@ def check_gradients() -> list[Case]:
                 num = (vp - vm) / (2 * h)
                 ana = dth[i][j]
                 err = abs(num - ana)
+                max_err = max(max_err, err)
                 if err > 1e-7 + 1e-4 * abs(ana):
                     worst = max(worst, err)
         out.append(
             Case("gradient", name, worst == 0.0,
-                 f"解析 vs 数值最大绝对误差 {worst:.3e}（容差 1e-7 + 1e-4·|ana|）")
+                 f"解析 vs 数值最大绝对误差 {max_err:.3e}（容差 1e-7 + 1e-4·|ana|）")
         )
     return out
 
