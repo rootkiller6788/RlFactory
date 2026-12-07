@@ -127,7 +127,7 @@ def compute_advantages(
             buckets.setdefault(int(g), []).append(i)
         out = [0.0] * n
         for idxs in buckets.values():
-            out = _standardize(idxs, rewards, eps, into=out)
+            _standardize(idxs, rewards, eps, into=out)
         return out
     raise ValueError(f"未知的优势算法 {mode!r}（可选：{ADVANTAGE_MODES}）")
 
@@ -145,6 +145,7 @@ def _standardize(
     sd = math.sqrt(variance(vals, sample=False))
     denom = sd + eps
     out = into if into is not None else [0.0] * len(rewards)
-    for i in idxs:
-        out[i] = (float(rewards[i]) - mu) / denom
+    # 复用已经转成 float 的 vals：不再对同一个 rewards[i] 二次取值 + 二次转换。
+    for i, v in zip(idxs, vals):
+        out[i] = (v - mu) / denom
     return out
