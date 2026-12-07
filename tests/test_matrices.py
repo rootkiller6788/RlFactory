@@ -37,3 +37,10 @@ def test_task_reward_matrix_matches_score_calls() -> None:
     for i, row in enumerate(task.responses):
         assert task.reward_matrix[i] == tuple(task.rm.score(r) for r in row)
     assert task.reward_matrix is task.reward_matrix
+
+
+def test_task_chosen_rows_matches_chosen_mapping() -> None:
+    _, task = _world_and_task()
+    for i, pid in enumerate(task.prompt_ids):
+        assert task.chosen_rows[i] == tuple(task.chosen[pid])
+    assert task.chosen_rows is task.chosen_rows
