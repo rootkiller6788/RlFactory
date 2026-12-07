@@ -114,11 +114,28 @@ class Policy:
         self._lp: list[list[float] | None] = [None] * self.n_prompts
         self._pr: list[list[float] | None] = [None] * self.n_prompts
 
+    @classmethod
+    def _from_owned(cls, theta: list[list[float]]) -> "Policy":
+        """用**已经属于新对象**的行列表构造，不再逐行复制。
+
+        公开构造函数 `Policy(...)` 必须防御性地复制入参；但 `step` / `from_flat`
+        是刚刚新建了整张 θ，再复制一遍纯属浪费。仅内部热路径使用。
+        """
+        self = cls.__new__(cls)
+        self.theta = theta
+        self.n_prompts = len(theta)
+        self.k = len(theta[0]) if theta else 0
+        self._lp = [None] * self.n_prompts
+        self._pr = [None] * self.n_prompts
+        return self
+
     # ---- 构造
 
     @classmethod
     def from_flat(cls, flat: Sequence[float], n_prompts: int, k: int) -> "Policy":
-        return cls([list(flat[i * k : (i + 1) * k]) for i in range(n_prompts)])
+        return cls._from_owned(
+            [list(flat[i * k : (i + 1) * k]) for i in range(n_prompts)]
+        )
 
     def flat(self) -> list[float]:
         return [x for row in self.theta for x in row]
@@ -214,7 +231,7 @@ class Policy:
             dst = new[p]
             for j in range(self.k):
                 dst[j] = thr[j] + sign * lr * grow[j]
-        return Policy(new)
+        return Policy._from_owned(new)
 
     def grad_norm(
         self, grad: Sequence[Sequence[float]], *, rows: Iterable[int] | None = None
