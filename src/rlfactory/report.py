@@ -30,7 +30,7 @@ def _p(products: Mapping[str, Any], key: str) -> Any:
     return v
 
 
-def _tbl(header: Sequence[str], rows: Sequence[Sequence[Any]], *, right_from: int = 1) -> str:
+def _tbl(header: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
     out = ["| " + " | ".join(header) + " |", "|" + "|".join([" --- "] * len(header)) + "|"]
     for r in rows:
         out.append("| " + " | ".join(str(c) for c in r) + " |")
