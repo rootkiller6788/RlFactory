@@ -43,7 +43,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Callable, Mapping, Sequence
+from typing import Callable, Iterator, Mapping, Sequence
 
 from .policy import GradBuffer, Policy
 from .schema import LossTerm
@@ -126,14 +126,14 @@ def _t_sft_nll(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
 
 def _pair_deltas(
     ctx: TermContext, pairs: Sequence[tuple[int, int, int]]
-) -> list[tuple[int, int, int, float]]:
+) -> Iterator[tuple[int, int, int, float]]:
     """逐对产出 `(row, win, lose, Δ)`，`Δ = (logπ_w − logπ_ref_w) − (logπ_l − logπ_ref_l)`。
 
     同一题面通常有多条标注，而 `pairs_for_rows` 返回的配对按行下标有序。
     原来每条标注都重新取一次 `logπ` / `logπ_ref`，这里按行缓存：相邻配对
-    共享同一对向量。运算顺序不变，Δ 逐位相同。
+    共享同一对向量。改成生成器后也不再为每条损失项先构造一个中间列表；
+    运算顺序不变，Δ 逐位相同。
     """
-    out: list[tuple[int, int, int, float]] = []
     last_row = -1
     lp: list[float] = []
     lr: list[float] = []
@@ -142,8 +142,7 @@ def _pair_deltas(
             lp = ctx.policy.log_probs_cached(row)
             lr = ctx.ref.log_probs_cached(row) if ctx.ref is not None else [0.0] * ctx.k
             last_row = row
-        out.append((row, w, l, (lp[w] - lr[w]) - (lp[l] - lr[l])))
-    return out
+        yield row, w, l, (lp[w] - lr[w]) - (lp[l] - lr[l])
 
 
 def _t_pref_logsig(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
