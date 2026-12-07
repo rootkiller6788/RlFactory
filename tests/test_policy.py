@@ -112,3 +112,25 @@ def test_grad_norm_with_rows_matches_full() -> None:
     p = _policy()
     grad = [[0.3, -0.1, 0.2], [0.0, 0.0, 0.0]]
     assert p.grad_norm(grad, rows=(0,)) == p.grad_norm(grad)
+
+
+def test_cached_views_are_the_internal_cache() -> None:
+    # 只读视图必须就是缓存本身（重复访问返回同一对象），且值与公开方法一致。
+    p = _policy()
+    lp = p.log_probs_cached(0)
+    assert lp is p.log_probs_cached(0)
+    assert lp == p.log_probs(0)
+    pr = p.probs_cached(0)
+    assert pr is p.probs_cached(0)
+    assert pr == p.probs(0)
+    assert pr == [math.exp(x) for x in lp]
+
+
+def test_public_probs_returns_independent_copy() -> None:
+    p = _policy()
+    a = p.probs(0)
+    b = p.probs(0)
+    assert a == b and a is not b
+    a[0] = 123.0
+    assert p.probs(0) == b
+    assert p.probs_cached(0) == b
