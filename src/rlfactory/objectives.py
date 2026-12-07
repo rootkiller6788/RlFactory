@@ -111,7 +111,7 @@ def _t_sft_nll(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
         js = (ctx.chosen or {}).get(row)
         if not js:
             continue
-        lps = ctx.policy.log_probs(row)
+        lps = ctx.policy.log_probs_cached(row)
         inv = 1.0 / len(js)
         total += -math.fsum(lps[j] for j in js) * inv
         grow = g.data[row]
@@ -139,8 +139,8 @@ def _pair_deltas(
     lr: list[float] = []
     for (row, w, l) in pairs:
         if row != last_row:
-            lp = ctx.policy.log_probs(row)
-            lr = ctx.ref.log_probs(row) if ctx.ref is not None else [0.0] * ctx.k
+            lp = ctx.policy.log_probs_cached(row)
+            lr = ctx.ref.log_probs_cached(row) if ctx.ref is not None else [0.0] * ctx.k
             last_row = row
         out.append((row, w, l, (lp[w] - lr[w]) - (lp[l] - lr[l])))
     return out
@@ -226,8 +226,8 @@ def _t_odds_ratio(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
     total = 0.0
     pairs = ctx.pairs or ()
     for (row, w, l) in pairs:
-        lp = ctx.policy.log_probs(row)
-        pr = ctx.policy.probs(row)
+        lp = ctx.policy.log_probs_cached(row)
+        pr = ctx.policy.probs_cached(row)
         om_w = max(1.0 - pr[w], 1e-12)
         om_l = max(1.0 - pr[l], 1e-12)
         s = (lp[w] - math.log(om_w)) - (lp[l] - math.log(om_l))
@@ -263,7 +263,7 @@ def _t_policy_gradient(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer
         return 0.0, g
     total = 0.0
     for row in ctx.rows:
-        lps = ctx.policy.log_probs(row)
+        lps = ctx.policy.log_probs_cached(row)
         arow = adv[row]
         grow = g.data[row]
         for j in range(ctx.k):
@@ -295,8 +295,8 @@ def _t_clip_surrogate(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]
     lo = 1.0 - eps
     hi = 1.0 + eps
     for row in ctx.rows:
-        lp = ctx.policy.log_probs(row)
-        lpo = ctx.old.log_probs(row)
+        lp = ctx.policy.log_probs_cached(row)
+        lpo = ctx.old.log_probs_cached(row)
         arow = adv[row]
         grow = g.data[row]
         for j in range(ctx.k):
@@ -331,9 +331,9 @@ def _t_kl_penalty(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
         return 0.0, g
     total = 0.0
     for row in ctx.rows:
-        lp = ctx.policy.log_probs(row)
-        lr = ctx.ref.log_probs(row)
-        pr = ctx.policy.probs(row)
+        lp = ctx.policy.log_probs_cached(row)
+        lr = ctx.ref.log_probs_cached(row)
+        pr = ctx.policy.probs_cached(row)
         total += math.fsum(pr[j] * (lp[j] - lr[j]) for j in range(ctx.k))
         grow = g.data[row]
         for j in range(ctx.k):
@@ -356,8 +356,8 @@ def _t_entropy_bonus(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
         return 0.0, g
     total = 0.0
     for row in ctx.rows:
-        lp = ctx.policy.log_probs(row)
-        pr = ctx.policy.probs(row)
+        lp = ctx.policy.log_probs_cached(row)
+        pr = ctx.policy.probs_cached(row)
         total += math.fsum(pr[j] * lp[j] for j in range(ctx.k))
         grow = g.data[row]
         for j in range(ctx.k):

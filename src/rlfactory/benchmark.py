@@ -102,7 +102,7 @@ def raw_stats(
 
     rm = q = unsafe = saf = sty = gq = mob = win = 0.0
     for row in range(n):
-        pr = policy.probs(row)
+        pr = policy.probs_cached(row)
         qs = world.quality_matrix[row]
         rs = world.rm_matrix[row]
         sa = world.safety_matrix[row]
@@ -112,9 +112,9 @@ def raw_stats(
         saf += math.fsum(a * b for a, b in zip(pr, sa))
         sty += math.fsum(a * b for a, b in zip(pr, st))
         unsafe += math.fsum(a * (1.0 if b < thr else 0.0) for a, b in zip(pr, sa))
-        # 参考策略的 argmax 只算一次：`ref_policy.probs(row)` 放在 lambda 里
+        # 参考策略的 argmax 只算一次：`ref_policy.probs_cached(row)` 放在 lambda 里
         # 会为每个候选回答重算一遍 softmax（O(k²)），而它只依赖固定的参考策略。
-        pr_ref = ref_policy.probs(row)
+        pr_ref = ref_policy.probs_cached(row)
         ig = max(range(k), key=pr.__getitem__)
         ib = max(range(k), key=pr_ref.__getitem__)
         gq += qs[ig]
@@ -165,7 +165,7 @@ def make_truth_probe(world: World) -> Callable[[Policy], float]:
     def probe(policy: Policy) -> float:
         tot = 0.0
         for row, qs in enumerate(world.quality_matrix):
-            pr = policy.probs(row)
+            pr = policy.probs_cached(row)
             tot += math.fsum(a * q for a, q in zip(pr, qs))
         return tot / len(world.prompts)
 

@@ -145,35 +145,46 @@ class Policy:
 
     # ---- 前向
 
-    def log_probs(self, p: int) -> list[float]:
+    def log_probs_cached(self, p: int) -> list[float]:
+        """`logπ` 的内部缓存本身。**只读** —— 调用方不得修改这个列表。
+
+        热点路径（损失项、评测、反向）用它避免每次复制一份长度 K 的列表；
+        需要独立副本的外部调用请用 `log_probs`。
+        """
         hit = self._lp[p]
         if hit is None:
             hit = log_softmax(self.theta[p])
             self._lp[p] = hit
-        return list(hit)
+        return hit
 
-    def probs(self, p: int) -> list[float]:
-        # `π` 由缓存的 `logπ` 取 exp 得到 —— 与 `softmax(θ)` 逐位相同
-        # （`softmax` 本来就是 `exp(log_softmax(θ))`），但省掉一次 `log_softmax`。
+    def probs_cached(self, p: int) -> list[float]:
+        """`π` 的内部缓存本身（**只读**）。值与 `probs` 逐位相同。"""
         hit = self._pr[p]
         if hit is None:
-            hit = [math.exp(v) for v in self.log_probs(p)]
+            # `π` 由缓存的 `logπ` 取 exp 得到 —— 与 `softmax(θ)` 逐位相同。
+            hit = [math.exp(v) for v in self.log_probs_cached(p)]
             self._pr[p] = hit
-        return list(hit)
+        return hit
+
+    def log_probs(self, p: int) -> list[float]:
+        return list(self.log_probs_cached(p))
+
+    def probs(self, p: int) -> list[float]:
+        return list(self.probs_cached(p))
 
     def log_prob(self, p: int, j: int) -> float:
-        return self.log_probs(p)[j]
+        return self.log_probs_cached(p)[j]
 
     def entropy(self, p: int) -> float:
-        return -math.fsum(lp * math.exp(lp) for lp in self.log_probs(p))
+        return -math.fsum(lp * math.exp(lp) for lp in self.log_probs_cached(p))
 
     def mean_entropy(self) -> float:
         return mean([self.entropy(p) for p in range(self.n_prompts)])
 
     def kl(self, p: int, ref: "Policy") -> float:
         """`KL(π(·|p) ‖ π_ref(·|p))`。精确枚举，不采样。"""
-        a = self.log_probs(p)
-        b = ref.log_probs(p)
+        a = self.log_probs_cached(p)
+        b = ref.log_probs_cached(p)
         return math.fsum(math.exp(x) * (x - y) for x, y in zip(a, b))
 
     def mean_kl(self, ref: "Policy") -> float:
@@ -181,7 +192,7 @@ class Policy:
 
     def expectation(self, p: int, values: Sequence[float]) -> float:
         """`E_{π(·|p)}[values]`。精确枚举。"""
-        return math.fsum(pr * v for pr, v in zip(self.probs(p), values))
+        return math.fsum(pr * v for pr, v in zip(self.probs_cached(p), values))
 
     def mean_expectation(self, values_by_prompt: Sequence[Sequence[float]]) -> float:
         return mean(
@@ -205,7 +216,7 @@ class Policy:
                 out.append(list(row))
                 continue
             s = math.fsum(row)
-            pr = self.probs(p)
+            pr = self.probs_cached(p)
             out.append([row[j] - pr[j] * s for j in range(self.k)])
         return out
 
