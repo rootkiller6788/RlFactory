@@ -96,7 +96,7 @@ class TermContext:
     pairs: Sequence[tuple[int, int, int]] | None = None
 
     def new_grad(self) -> GradBuffer:
-        return GradBuffer.zeros(self.n_prompts, self.k)
+        return GradBuffer.zeros(self.n_prompts, self.k, rows=self.rows)
 
 
 # ------------------------------------------------------------------ 原语

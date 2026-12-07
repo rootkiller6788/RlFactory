@@ -71,6 +71,9 @@ class GradBuffer:
     再统一过 softmax 反向。逐项过反向再相加虽然线性上等价，但会多算 N 次
     `Σ_k g_k`，而且更重要的是：**先在 `logπ` 空间相加，才能让「每一项贡献了多少」
     这件事可对账**（`TrainTrace.term_share` 就是这么来的）。
+
+    用 `zeros(..., rows=...)` 构造时，非 `rows` 行共享同一个零行 —— 调用方只许
+    写 `rows`（全部损失项都只写 `TermContext.rows` / 其子集）。
     """
 
     n_prompts: int
@@ -78,11 +81,22 @@ class GradBuffer:
     data: list[list[float]]
 
     @classmethod
-    def zeros(cls, n_prompts: int, k: int) -> "GradBuffer":
-        return cls(n_prompts, k, [[0.0] * k for _ in range(n_prompts)])
+    def zeros(
+        cls, n_prompts: int, k: int, *, rows: Iterable[int] | None = None
+    ) -> "GradBuffer":
+        """全零缓冲。
 
-    def add(self, p: int, j: int, v: float) -> None:
-        self.data[p][j] += v
+        `rows` 给出时只有这些行各拿一份独立的零行，其余行**共享同一个零行**：
+        损失项只会写 `rows`，非 `rows` 行只会在 `grad_from_logpi` 里被读到
+        「是不是全零」然后原样复制。省掉 `(P−|rows|)` 次长度为 K 的分配。
+        """
+        if rows is None:
+            return cls(n_prompts, k, [[0.0] * k for _ in range(n_prompts)])
+        shared = [0.0] * k
+        data = [shared] * n_prompts
+        for p in rows:
+            data[p] = [0.0] * k
+        return cls(n_prompts, k, data)
 
     def scale(self, s: float, *, rows: Iterable[int] | None = None) -> None:
         """整块乘以标量。`rows` 给出时只缩放这些行 —— **调用方必须保证其余行是 0**，

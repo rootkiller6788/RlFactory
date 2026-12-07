@@ -190,7 +190,7 @@ class CompiledAlgorithm:
             chosen=batch.chosen,
             pairs=batch.pairs,
         )
-        acc = GradBuffer.zeros(policy.n_prompts, policy.k)
+        acc = GradBuffer.zeros(policy.n_prompts, policy.k, rows=batch.rows)
         loss = 0.0
         share: dict[str, float] = {}
         for t in self.spec.loss:
