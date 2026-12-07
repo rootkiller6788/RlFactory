@@ -217,10 +217,10 @@ L4-rlfactory/
 ## A.3 快速开始
 
 ```bash
-python main.py run            # 整条流水线 + 落盘（46 个文件，约 8 s）
+python main.py run            # 整条流水线 + 落盘（46 个文件，约 9 s）
 python main.py visualize      # 只重渲染 out/report.html（约 0.3 s）
 python main.py acceptance     # 读产物里的验收清单（15 条门槛 + 44 条对抗用例）
-python main.py check          # **现场重跑**门槛与对抗用例（约 8.5 s，不写盘）
+python main.py check          # **现场重跑**门槛与对抗用例（约 9 s，不写盘）
 python main.py expectations   # 16 条设计期望 vs 实测（6 条被推翻）
 python main.py methods        # 只看多算法对比表
 python main.py dump-config    # 把代码里的 DEFAULTS 落盘到 configs/default.json
@@ -289,10 +289,11 @@ python main.py dump-config    # 把代码里的 DEFAULTS 落盘到 configs/defau
 ## A.6 关于 `tests/`
 
 本工作区的约定是**把验证放进流水线自身的运行时核对**，所以 `tests/` 只有一层
-回归冒烟（37 条 / 7 个文件）：`test_import.py` 保证每个模块能干净 import，
+回归冒烟（43 条 / 8 个文件）：`test_import.py` 保证每个模块能干净 import，
 `test_cli_contract.py` 守 `--help` / `check` 的退出码契约与「只读命令不依赖配置」，
 `test_rng.py` / `test_emit.py` 守决定论与落盘约定，`test_policy.py` /
-`test_train.py` / `test_matrices.py` 守 softmax 反向、`rows` 快路径与缓存矩阵；
+`test_train.py` / `test_matrices.py` / `test_objectives.py` 守 softmax 反向、
+`rows` 快路径、缓存矩阵与「非批次行共享零行」这条内部契约；
 **质量闸门仍然是 `acceptance.py`**：
 
 - **15 条门槛**核对这一批结果：算法数（离线 / 在线）、对比表行数、互不相同的 q_gain 个数、
@@ -318,10 +319,10 @@ python main.py dump-config    # 把代码里的 DEFAULTS 落盘到 configs/defau
 
 | 项 | 值 |
 | --- | --- |
-| 解释器 | CPython 3.13.12（Windows） |
+| 解释器 | CPython 3.14.3（Windows） |
 | 第三方依赖 | **0**（核心链路纯标准库） |
-| `main.py run` | 约 **8 s**（8 算法 × 30 步 × 32 内层 + 5 条消融 + 1 个新算法） |
-| `main.py check` | 约 **8.5 s**（现场重跑同一条流水线，不写盘） |
+| `main.py run` | 约 **9 s**（8 算法 × 30 步 × 32 内层 + 5 条消融 + 1 个新算法） |
+| `main.py check` | 约 **9 s**（现场重跑同一条流水线，不写盘） |
 | `main.py visualize` | 约 **0.3 s** |
 | 协议摘要 / 版本摘要 | `7f09948bca52` / `9bf14e148362` |
 | 规模 | 60 题面 × 8 候选 × 5 分量 ｜ 360 条偏好标注 ｜ 480 个 θ |

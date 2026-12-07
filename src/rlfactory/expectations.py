@@ -1,4 +1,4 @@
-"""14 条期望 vs 实测。**被推翻的那几条是报告里最值钱的部分。**
+"""16 条期望 vs 实测。**被推翻的那几条是报告里最值钱的部分。**
 
 ## 为什么声明文本写在代码里、跑之前就固定
 
@@ -40,7 +40,7 @@ def _q_by_tag(bundle: Any, name: str) -> dict[str, float]:
 
 
 def evaluate_expectations(cfg: Mapping[str, Any], bundle: Any) -> dict[str, Any]:
-    """把 14 条期望逐条对照实测。返回可直接落盘的字典。"""
+    """把 16 条期望逐条对照实测。返回可直接落盘的字典。"""
     claims = expectations_of(cfg)
     by_id = _rows(bundle)
     ref = bundle.result.reference
