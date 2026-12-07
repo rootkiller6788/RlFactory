@@ -120,7 +120,7 @@ def _t_sft_nll(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
         n += 1
     if n == 0:
         return 0.0, g
-    g.scale(1.0 / n)
+    g.scale(1.0 / n, rows=ctx.rows)
     return total / n, g
 
 
@@ -166,7 +166,7 @@ def _t_pref_logsig(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
     n = len(pairs)
     if n == 0:
         return 0.0, g
-    g.scale(1.0 / n)
+    g.scale(1.0 / n, rows=ctx.rows)
     return total / n, g
 
 
@@ -191,7 +191,7 @@ def _t_pref_squared(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
     n = len(pairs)
     if n == 0:
         return 0.0, g
-    g.scale(1.0 / n)
+    g.scale(1.0 / n, rows=ctx.rows)
     return total / n, g
 
 
@@ -211,7 +211,7 @@ def _t_pref_hinge(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
             n_active += 1
     if not pairs:
         return 0.0, g
-    g.scale(1.0 / len(pairs))
+    g.scale(1.0 / len(pairs), rows=ctx.rows)
     return total / len(pairs), g
 
 
@@ -239,7 +239,7 @@ def _t_odds_ratio(ctx: TermContext, t: LossTerm) -> tuple[float, GradBuffer]:
     n = len(pairs)
     if n == 0:
         return 0.0, g
-    g.scale(1.0 / n)
+    g.scale(1.0 / n, rows=ctx.rows)
     return total / n, g
 
 
