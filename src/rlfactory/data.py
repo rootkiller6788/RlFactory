@@ -77,6 +77,15 @@ class Task:
         return self.prompt_ids.index(pid)
 
     @cached_property
+    def chosen_rows(self) -> dict[int, tuple[int, ...]]:
+        """行下标 → chosen 下标。`chosen` 在 Task 生命周期内固定；
+        原来 `chosen_for_rows` 每个训练步都要按题面 id 查一次字典。"""
+        return {
+            r: tuple(self.chosen[pid])
+            for r, pid in enumerate(self.prompt_ids)
+        }
+
+    @cached_property
     def reward_matrix(self) -> tuple[tuple[float, ...], ...]:
         """每题每个候选回答的奖励分。
 
@@ -245,4 +254,4 @@ def chosen_for_rows(
     task: Task, rows: Sequence[int]
 ) -> dict[int, tuple[int, ...]]:
     """取本步的 chosen 下标。"""
-    return {r: tuple(task.chosen[task.id_of(r)]) for r in rows}
+    return {r: task.chosen_rows[r] for r in rows}
