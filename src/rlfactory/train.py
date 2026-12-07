@@ -38,7 +38,6 @@ from .data import Task
 from .policy import Policy
 from .rng import Rng, derive_seed
 from .schema import AlgorithmSpec, StepRecord, TrainTrace
-from .stats import mean
 
 __all__ = ["TrainOutcome", "initial_policy", "train_algorithm", "clip_grad"]
 
@@ -197,15 +196,3 @@ def train_algorithm(
             "reward_requirement": algo.reward_requirement,
         },
     )
-
-
-def mean_term_share(outcome: TrainOutcome) -> dict[str, float]:
-    """便利函数：对账表的绝对值归一化（看「占比」而不是「量级」）。"""
-    total = math.fsum(abs(v) for v in outcome.trace.term_share.values())
-    if total <= 0.0:
-        return dict(outcome.trace.term_share)
-    return {k: v / total for k, v in outcome.trace.term_share.items()}
-
-
-def entropy_of(policy: Policy) -> float:
-    return mean([policy.entropy(p) for p in range(policy.n_prompts)])

@@ -148,22 +148,3 @@ def _standardize(
     for i in idxs:
         out[i] = (float(rewards[i]) - mu) / denom
     return out
-
-
-def group_rewards(
-    model: RewardModel,
-    responses: Sequence[Sequence[Response]],
-) -> tuple[list[float], list[int]]:
-    """把「每行一组回答」拍平成 `(rewards, group_ids)`。
-
-    组 id 直接用**行下标** —— 行与组一一对应，中间不需要再引入一个编号体系。
-    多一层编号就多一次「组对错了」的机会，而组对错了 GRPO 会安静地变成
-    「全批标准化」，与 PPO 只差一个 KL 项。
-    """
-    rewards: list[float] = []
-    groups: list[int] = []
-    for row, group in enumerate(responses):
-        for r in group:
-            rewards.append(model.score(r))
-            groups.append(row)
-    return rewards, groups

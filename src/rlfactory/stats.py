@@ -19,7 +19,7 @@
 from __future__ import annotations
 
 import math
-from typing import Iterable, Sequence
+from typing import Sequence
 
 __all__ = [
     "mean",
@@ -130,11 +130,3 @@ def norm_cdf(x: float) -> float:
     表会把 `zscore` 校准变成一个离散映射，而离散映射在 anchor 少时
     会退化成阶梯，掩盖掉它本该有的平滑性。"""
     return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
-
-
-def counts(xs: Iterable[object]) -> dict[str, int]:
-    out: dict[str, int] = {}
-    for x in xs:
-        k = str(x)
-        out[k] = out.get(k, 0) + 1
-    return out

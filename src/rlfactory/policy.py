@@ -186,9 +186,6 @@ class Policy:
     def probs(self, p: int) -> list[float]:
         return list(self.probs_cached(p))
 
-    def log_prob(self, p: int, j: int) -> float:
-        return self.log_probs_cached(p)[j]
-
     def entropy(self, p: int) -> float:
         return -math.fsum(lp * math.exp(lp) for lp in self.log_probs_cached(p))
 
@@ -203,15 +200,6 @@ class Policy:
 
     def mean_kl(self, ref: "Policy") -> float:
         return mean([self.kl(p, ref) for p in range(self.n_prompts)])
-
-    def expectation(self, p: int, values: Sequence[float]) -> float:
-        """`E_{π(·|p)}[values]`。精确枚举。"""
-        return math.fsum(pr * v for pr, v in zip(self.probs_cached(p), values))
-
-    def mean_expectation(self, values_by_prompt: Sequence[Sequence[float]]) -> float:
-        return mean(
-            [self.expectation(p, values_by_prompt[p]) for p in range(self.n_prompts)]
-        )
 
     # ---- 反向：**唯一的 softmax 反向**
 
@@ -265,9 +253,6 @@ class Policy:
         对 `fsum`（精确求和）的结果没有影响。"""
         idx = range(len(grad)) if rows is None else rows
         return math.sqrt(math.fsum(x * x for p in idx for x in grad[p]))
-
-    def to_flat_rows(self) -> list[list[float]]:
-        return [list(r) for r in self.theta]
 
 
 def policy_from_logits(rows: Iterable[Sequence[float]]) -> Policy:

@@ -312,9 +312,6 @@ class Dataset:
     def n_chosen(self) -> int:
         return sum(len(v) for v in self.chosen.values())
 
-    def pairs_of(self, pid: str) -> tuple[PairLabel, ...]:
-        return tuple(p for p in self.pairs if p.prompt_id == pid)
-
     def to_dict(self) -> dict[str, Any]:
         return {
             "n_pairs": self.n_pairs,
